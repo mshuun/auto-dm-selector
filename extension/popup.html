@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto DM Selector</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icons/recipients-32.png"
+        srcset="icons/recipients-32.png 1x, icons/recipients-128.png 4x"
+        alt="" width="32" height="32">
+      <h1 lang="en">Auto DM Selector</h1>
+    </header>
+    <form id="recipients">
+      <label id="hint" for="names">표시 이름을 한 줄에 하나씩 입력하세요.</label>
+      <textarea id="names" rows="5" spellcheck="false" autocomplete="off"
+        autocapitalize="off" aria-label="공유 수신자" aria-describedby="hint" disabled></textarea>
+      <footer>
+        <div class="feedback">
+          <span id="count"></span>
+          <span id="status" role="status">불러오는 중…</span>
+        </div>
+        <button type="submit" disabled>저장</button>
+      </footer>
+    </form>
+  </main>
+</body>
+</html>

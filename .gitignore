@@ -1,0 +1,23 @@
+# Local editor and OS files
+.vscode/
+.idea/
+.codex/
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+
+# Local credentials and extension signing keys
+.env
+.env.*
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local logs and packaged builds
+chrome-profile/
+*.har
+*.log
+*.crx
+*.zip

@@ -1,0 +1,107 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fafbf9, #191c1b);
+  --field: light-dark(#ffffff, #202422);
+  --ink: light-dark(#1b211e, #f2f5f2);
+  --secondary: light-dark(#515c55, #b9c3bc);
+  --border: light-dark(#a9b3ac, #737e77);
+  --focus: light-dark(#146059, #91d8c7);
+  --primary: light-dark(#202923, #e4ede6);
+  --on-primary: light-dark(#ffffff, #19241c);
+  --muted: light-dark(#e6ebe7, #333b35);
+  --error: light-dark(#943028, #ffb4ab);
+  font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  width: 336px;
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+main { padding: 20px; }
+
+header,
+footer {
+  display: flex;
+  align-items: center;
+}
+
+header { gap: 10px; }
+header img { display: block; }
+h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -.035em;
+  font-weight: 650;
+}
+
+form { margin-top: 18px; }
+label {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--secondary);
+  font-size: 13px;
+  word-break: keep-all;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  max-height: 260px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.65;
+  resize: vertical;
+}
+
+footer {
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.feedback {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--secondary);
+  font-size: 12px;
+  word-break: keep-all;
+}
+#count { color: var(--ink); font-variant-numeric: tabular-nums; }
+#status.error { color: var(--error); }
+
+button {
+  flex: none;
+  min-width: 70px;
+  min-height: 38px;
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+button:enabled:hover { background: var(--focus); color: var(--paper); }
+button:disabled {
+  background: var(--muted);
+  color: var(--secondary);
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
