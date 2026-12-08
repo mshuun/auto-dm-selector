@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Auto DM Selector",
   "description": "Instagram 공유창에서 받는 사람을 미리 선택합니다.",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "icons": {
     "16": "icons/recipients-16.png",
     "32": "icons/recipients-32.png",

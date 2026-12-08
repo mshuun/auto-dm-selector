@@ -1,49 +1,56 @@
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#fafbf9, #191c1b);
-  --field: light-dark(#ffffff, #202422);
-  --ink: light-dark(#1b211e, #f2f5f2);
-  --secondary: light-dark(#515c55, #b9c3bc);
-  --border: light-dark(#a9b3ac, #737e77);
-  --focus: light-dark(#146059, #91d8c7);
-  --primary: light-dark(#202923, #e4ede6);
-  --on-primary: light-dark(#ffffff, #19241c);
-  --muted: light-dark(#e6ebe7, #333b35);
-  --error: light-dark(#943028, #ffb4ab);
-  font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif;
+  --surface: light-dark(#fff, #121212);
+  --field: light-dark(#fafafa, #1c1c1c);
+  --ink: light-dark(#181818, #f5f5f5);
+  --secondary: light-dark(#64646b, #b0b0b5);
+  --divider: light-dark(#ededf0, #303033);
+  --border: light-dark(#c5c5ca, #646469);
+  --primary: #405bdc;
+  --primary-hover: #324ac3;
+  --focus: light-dark(#405bdc, #a7b4ff);
+  --disabled: light-dark(#e8ecff, #262d48);
+  --on-disabled: light-dark(#515e91, #aeb8e3);
+  --error: light-dark(#b42335, #ff9da8);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
 
 * { box-sizing: border-box; }
 
 body {
-  width: 336px;
+  width: 352px;
   margin: 0;
+  background: var(--surface);
   color: var(--ink);
-  background: var(--paper);
 }
 
-main { padding: 20px; }
-
-header,
-footer {
+header {
   display: flex;
   align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--divider);
 }
 
-header { gap: 10px; }
-header img { display: block; }
+.app-name {
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 h1 {
   margin: 0;
   font-size: 20px;
-  line-height: 1.3;
-  letter-spacing: -.035em;
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -.04em;
 }
 
-form { margin-top: 18px; }
-label {
-  display: block;
-  margin-bottom: 7px;
+form { padding: 18px 20px 20px; }
+label { font-weight: 650; }
+
+#hint {
+  margin: 3px 0 12px;
   color: var(--secondary);
   font-size: 13px;
   word-break: keep-all;
@@ -56,51 +63,52 @@ textarea {
   max-height: 260px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--field);
-  color: var(--ink);
+  color: inherit;
   font: inherit;
   line-height: 1.65;
   resize: vertical;
 }
 
-footer {
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-}
+textarea::placeholder { color: var(--secondary); }
+textarea:focus { border-color: var(--focus); }
 
 .feedback {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: 12px;
+  min-height: 18px;
+  margin: 7px 0 16px;
   color: var(--secondary);
   font-size: 12px;
   word-break: keep-all;
 }
-#count { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+#count { flex: none; font-variant-numeric: tabular-nums; }
+#status { margin-inline-start: auto; text-align: end; }
 #status.error { color: var(--error); }
 
 button {
-  flex: none;
-  min-width: 70px;
-  min-height: 38px;
-  padding: 6px 18px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 16px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   background: var(--primary);
-  color: var(--on-primary);
+  color: #fff;
   font: inherit;
   font-weight: 650;
   cursor: pointer;
 }
-button:enabled:hover { background: var(--focus); color: var(--paper); }
+
+button:enabled:hover { background: var(--primary-hover); }
+button:enabled:active { background: #293da6; }
 button:disabled {
-  background: var(--muted);
-  color: var(--secondary);
+  background: var(--disabled);
+  color: var(--on-disabled);
   cursor: default;
 }
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
