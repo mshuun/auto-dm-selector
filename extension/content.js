@@ -119,7 +119,7 @@
 
   let removeLastStatus;
 
-  function createStatus(dialog) {
+  function createStatus(dialog, groupName) {
     const panel = document.createElement("div");
     panel.dataset.autoinstaStatus = "";
     const icon = document.createElement("span");
@@ -180,7 +180,7 @@
 
     function show(state, heading, text, { processed, total, skipped = [] } = {}) {
       panel.dataset.state = state;
-      title.textContent = heading;
+      title.textContent = `${groupName} · ${heading}`;
       detail.textContent = text;
       bar.hidden = state !== "working" || !total;
       if (!bar.hidden) fill.style.width = `${processed / total * 100}%`;
@@ -262,8 +262,9 @@
     else view.show("success", "수신자 선택 완료", text);
   }
 
-  async function selectRecipients(dialog, names, controller, controlsConnected, current) {
-    const view = createStatus(dialog);
+  async function selectRecipients(dialog, group, controller, controlsConnected, current) {
+    const names = group.recipientNames;
+    const view = createStatus(dialog, group.name);
     const { signal } = controller;
     const available = () => !signal.aborted && current() && emptySearch(dialog) && controlsConnected();
     const total = names.length;
@@ -294,7 +295,7 @@
     try {
       view.place();
       if (!total) {
-        view.show("empty", "저장된 수신자가 없어요", "확장 팝업에서 수신자 이름을 먼저 저장하세요.");
+        view.show("empty", "그룹에 수신자가 없어요", "확장 팝업에서 이 그룹에 수신자 이름을 추가하세요.");
         return;
       }
       view.show("working", "수신자 목록 확인 중", `저장한 ${total}명과 공유창의 후보를 대조하고 있어요.`);
@@ -340,6 +341,61 @@
     }
   }
 
+  async function chooseGroup(picker, groups, signal, sourcePresent) {
+    picker.dataset.autoinstaPicker = "";
+    const title = document.createElement("h2");
+    title.textContent = "수신자 그룹 선택";
+    picker.setAttribute("aria-label", title.textContent);
+    const list = document.createElement("div");
+    list.className = "autoinsta-group-list";
+    let chosen = null;
+    for (const group of groups) {
+      const option = document.createElement("button");
+      option.type = "button";
+      const label = document.createElement("span");
+      label.textContent = group.name;
+      const count = document.createElement("span");
+      count.textContent = `${group.recipientNames.length}명`;
+      option.append(label, " ", count);
+      option.addEventListener("click", event => {
+        if (!event.isTrusted) return;
+        chosen = group;
+        picker.close();
+      });
+      list.append(option);
+    }
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "취소";
+    const close = () => picker.close();
+    cancel.addEventListener("click", close);
+    picker.append(title, list, cancel);
+    // Keep the page's shortcuts from acting on keyboard choices inside the picker.
+    for (const type of ["keydown", "keyup", "click"]) {
+      picker.addEventListener(type, event => event.stopPropagation());
+    }
+    const closed = new Promise(resolve => picker.addEventListener("close", resolve, { once: true }));
+    const observer = new MutationObserver(() => {
+      if (!sourcePresent() || !picker.isConnected) close();
+    });
+    document.body.append(picker);
+    try {
+      picker.showModal();
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      signal.addEventListener("abort", close);
+      window.addEventListener("pagehide", close);
+      window.addEventListener("popstate", close);
+      await closed;
+      return chosen;
+    } finally {
+      observer.disconnect();
+      signal.removeEventListener("abort", close);
+      window.removeEventListener("pagehide", close);
+      window.removeEventListener("popstate", close);
+      picker.remove();
+    }
+  }
+
   async function prepare(native, button) {
     const canOpen = () => canInteractWith(native) && !openDialogs().length;
     if (busy || !canOpen()) return;
@@ -354,21 +410,34 @@
     const url = location.href;
     const controlsConnected = () => button.isConnected && native.isConnected;
     const canShowHint = () => !signal.aborted && location.href === url && canInteractWith(button) && !openDialogs().length;
+    let picker;
     function interrupt(event) {
-      if (event.isTrusted) controller.abort(`사용자 입력으로 작업을 멈췄습니다. ${checkSelection}`);
+      if (event.isTrusted && !picker?.contains(event.target)) {
+        controller.abort(`사용자 입력으로 작업을 멈췄습니다. ${checkSelection}`);
+      }
+    }
+    function readyToOpen() {
+      const anchor = placementAnchor(native);
+      return !signal.aborted && location.href === url && canOpen() && triggers.get(native) === button &&
+        anchor && button.previousElementSibling === anchor &&
+        native.querySelector(shareIcon)?.closest(buttonSelector) === native;
     }
     for (const type of ["pointerdown", "keydown", "input"]) {
       document.addEventListener(type, interrupt, { capture: true, signal });
     }
     try {
-      const { recipientNames } = await chrome.storage.local.get("recipientNames");
-      const names = Array.isArray(recipientNames)
-        ? [...new Set(recipientNames.filter(name => typeof name === "string").map(normalize).filter(Boolean))]
-        : [];
-      const anchor = placementAnchor(native);
-      if (signal.aborted || location.href !== url || !canOpen() || triggers.get(native) !== button ||
-          !anchor || button.previousElementSibling !== anchor ||
-          native.querySelector(shareIcon)?.closest(buttonSelector) !== native) return;
+      const { groups } = await globalThis.AutoDmGroups.load();
+      if (!readyToOpen()) return;
+      let group = groups[0];
+      if (!group) {
+        buttonMessage("저장된 수신자 그룹이 없어요. 확장 팝업에서 그룹을 추가하세요.");
+        return;
+      }
+      if (groups.length > 1) {
+        picker = document.createElement("dialog");
+        group = await chooseGroup(picker, groups, signal, () => location.href === url && controlsConnected());
+        if (!group || !readyToOpen()) return;
+      }
       // The new share dialog may be a portal sibling of the post-detail dialog.
       const sourceDialogs = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')]
         .filter(modal => modal.contains(native));
@@ -379,7 +448,7 @@
       }, controller, () => location.href === url && controlsConnected());
       if (dialog) {
         const current = () => isCurrentDialog(dialog, url, sourceDialogs);
-        if (current()) await selectRecipients(dialog, names, controller, controlsConnected, current);
+        if (current()) await selectRecipients(dialog, group, controller, controlsConnected, current);
       } else if (canShowHint()) {
         buttonMessage("공유 창을 확인하지 못했어요.");
       }
@@ -401,10 +470,10 @@
     svg.setAttribute("focusable", "false");
     const outline = document.createElementNS(ns, "path");
     outline.setAttribute("d", [
-      "M13.2 9a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 1 1 8.4 0Z",
-      "M2.1 19c0-3.1 3-5.3 6.9-5.3s6.9 2.2 6.9 5.3",
-      "M14.1 5.4a4.15 4.15 0 1 1 1.4 7.9",
-      "M17.4 14.9c2.5 0 4.5 1.8 4.5 4.1"
+      "M11.9 8.45a3.35 3.35 0 1 1-6.7 0 3.35 3.35 0 1 1 6.7 0Z",
+      "M19.55 6.95a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0Z",
+      "M2 19.8v-.65c0-2.85 2.79-5.1 6.55-5.1s6.55 2.25 6.55 5.1v.65",
+      "M15.45 12.25c.43-.08.9-.12 1.4-.12 2.99 0 5.15 1.96 5.15 4.55v.7"
     ].join(" "));
     svg.append(outline);
     return svg;
@@ -447,7 +516,7 @@
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.autoinstaTrigger = "";
-    setButtonLabel(button, "저장한 수신자 미리 선택");
+    setButtonLabel(button, "그룹 수신자 미리 선택");
     button.append(recipientIcon());
     button.addEventListener("click", event => {
       event.preventDefault();
@@ -456,6 +525,17 @@
     });
     triggers.set(native, button);
     return button;
+  }
+
+  function shareIconColor(icon) {
+    const shapes = icon.querySelectorAll("path, polygon, polyline, line, circle, ellipse, rect, use");
+    for (const shape of [...shapes, icon]) {
+      if (shape.closest("defs, clipPath, mask")) continue;
+      const style = getComputedStyle(shape);
+      if (CSS.supports("color", style.stroke)) return style.stroke;
+      if ((shape !== icon || icon.hasAttribute("fill")) && CSS.supports("color", style.fill)) return style.fill;
+    }
+    return getComputedStyle(icon).color;
   }
 
   function syncButtons() {
@@ -478,9 +558,7 @@
       const inReelRail = anchor === native.parentElement;
       button.toggleAttribute("data-autoinsta-reel", inReelRail);
       // Reel overlays and feed actions can use different ink even on the same page.
-      const iconStyle = getComputedStyle(icon);
-      button.style.color = icon.hasAttribute("fill") && iconStyle.fill !== "none"
-        ? iconStyle.fill : iconStyle.color;
+      button.style.color = shareIconColor(icon);
       const { width, height } = icon.getBoundingClientRect();
       if (width && height) {
         button.style.setProperty("--autoinsta-icon-width", `${width}px`);

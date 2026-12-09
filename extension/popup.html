@@ -5,28 +5,53 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Auto DM Selector</title>
   <link rel="stylesheet" href="popup.css">
+  <script src="groups.js"></script>
   <script type="module" src="popup.js"></script>
 </head>
 <body>
   <main>
-    <header>
-      <img src="icons/recipients-48.png" width="42" height="42" alt=""
-        srcset="icons/recipients-48.png 48w, icons/recipients-128.png 128w" sizes="42px">
-      <div>
-        <div class="app-name" lang="en">Auto DM Selector</div>
-        <h1>공유 수신자</h1>
-      </div>
-    </header>
     <form id="recipients">
-      <label for="names">표시 이름</label>
-      <p id="hint">공유 창에 보이는 이름을 한 줄에 하나씩 입력하세요.</p>
-      <textarea id="names" rows="5" spellcheck="false" autocomplete="off"
-        autocapitalize="off" aria-describedby="hint" placeholder="예) 김민지" disabled></textarea>
-      <div class="feedback">
-        <span id="count"></span>
-        <span id="status" role="status">불러오는 중…</span>
-      </div>
-      <button type="submit" disabled>저장</button>
+      <fieldset id="controls" disabled>
+        <header>
+          <img class="app-icon" src="icons/recipients-48.png" width="42" height="42" alt=""
+            srcset="icons/recipients-48.png 1x, icons/recipients-128.png 2x">
+          <div class="heading">
+            <h1>수신자 그룹</h1>
+            <div class="app-name" lang="en">Auto DM Selector</div>
+          </div>
+          <button id="add-group" type="button"><span class="plus" aria-hidden="true"></span>그룹 추가</button>
+        </header>
+        <div id="group" role="radiogroup" aria-label="편집할 그룹" hidden></div>
+        <template id="group-option">
+          <label class="group-option">
+            <input type="radio" name="recipient-group">
+            <span class="ring" aria-hidden="true"><span class="avatar"></span></span>
+            <span class="group-caption"></span>
+          </label>
+        </template>
+        <div id="empty" hidden>
+          <strong>아직 저장한 그룹이 없어요</strong>
+          <p>그룹 추가를 눌러 함께 공유할 사람들을 모아 보세요.</p>
+        </div>
+        <div id="editor" hidden>
+          <div class="field-heading">
+            <label for="group-name">그룹 이름</label>
+            <button id="delete-group" type="button">그룹 삭제</button>
+          </div>
+          <input id="group-name" type="text" autocomplete="off" spellcheck="false" placeholder="예) 친구">
+          <div class="field-heading">
+            <label for="names">수신자 표시 이름</label>
+            <span id="count"></span>
+          </div>
+          <textarea id="names" rows="3" spellcheck="false" autocomplete="off"
+            autocapitalize="off" aria-describedby="hint" placeholder="예) 김민지"></textarea>
+          <p id="hint">공유 창에 보이는 이름을 한 줄에 하나씩 입력하세요.</p>
+        </div>
+        <div class="actions">
+          <span id="status" role="status">불러오는 중…</span>
+          <button type="submit" disabled>변경 사항 저장</button>
+        </div>
+      </fieldset>
     </form>
   </main>
 </body>
