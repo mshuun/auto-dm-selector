@@ -51,6 +51,14 @@
           <span id="status" role="status">불러오는 중…</span>
           <button type="submit" disabled>변경 사항 저장</button>
         </div>
+        <section class="settings" aria-label="공유 설정">
+          <label for="auto-send">
+            <input id="auto-send" type="checkbox" aria-describedby="auto-send-hint">
+            그룹 선택 후 자동 보내기
+          </label>
+          <p id="auto-send-hint">공유창에서 선택한 수신자가 저장된 그룹과 일치함을 확인한 뒤 자동으로 보냅니다.</p>
+          <p id="settings-status" role="status"></p>
+        </section>
       </fieldset>
     </form>
   </main>

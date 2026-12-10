@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const keys = ["recipientGroups", "recipientNames"];
+  const groupKeys = ["recipientGroups", "recipientNames"];
   let loadedVersion;
 
   function namesFrom(text) {
@@ -9,44 +9,47 @@
     return [...new Set(names.filter(Boolean))];
   }
 
-  function versionOf(stored) {
-    return JSON.stringify(stored.recipientGroups === undefined
-      ? { recipientNames: stored.recipientNames }
-      : { recipientGroups: stored.recipientGroups });
+  function versionOf({ recipientGroups, recipientNames }) {
+    return JSON.stringify(recipientGroups === undefined ? { recipientNames } : { recipientGroups });
   }
 
-  async function load() {
-    const stored = await chrome.storage.local.get(keys);
-    loadedVersion = versionOf(stored);
-    const { recipientGroups, recipientNames } = stored;
+  function decodeGroups({ recipientGroups, recipientNames: legacyNames }) {
+    let entries = recipientGroups;
     // Read the old list as a group until the first explicit save.
-    const list = recipientGroups === undefined && recipientNames !== undefined
-      ? [{ id: "default", name: "기본 그룹", recipientNames }]
-      : recipientGroups;
-    if (!Array.isArray(list)) return { groups: [], needsRepair: list !== undefined };
+    if (entries === undefined && legacyNames !== undefined) {
+      entries = [{ id: "default", name: "기본 그룹", recipientNames: legacyNames }];
+    }
+    if (!Array.isArray(entries)) return { groups: [], needsRepair: entries !== undefined };
 
     const groups = [];
     const ids = new Set();
     let needsRepair = false;
-    for (const group of list) {
-      if (!group || typeof group.id !== "string" || !group.id || ids.has(group.id) ||
-          typeof group.name !== "string" || !group.name.trim()) {
+    for (const entry of entries) {
+      const { id, name, recipientNames } = entry ?? {};
+      const label = typeof name === "string" ? name.trim().normalize("NFC") : "";
+      if (typeof id !== "string" || !id || ids.has(id) || !label) {
         needsRepair = true;
         continue;
       }
-      ids.add(group.id);
-      const entries = Array.isArray(group.recipientNames) ? group.recipientNames : [];
-      const names = namesFrom(entries.filter(name => typeof name === "string").join("\n"));
-      if (JSON.stringify(names) !== JSON.stringify(group.recipientNames)) needsRepair = true;
-      groups.push({ id: group.id, name: group.name.trim().normalize("NFC"), recipientNames: names });
+      ids.add(id);
+      const storedNames = Array.isArray(recipientNames) ? recipientNames : [];
+      const names = namesFrom(storedNames.filter(value => typeof value === "string").join("\n"));
+      if (JSON.stringify(names) !== JSON.stringify(recipientNames)) needsRepair = true;
+      groups.push({ id, name: label, recipientNames: names });
     }
     return { groups, needsRepair };
+  }
+
+  async function load() {
+    const stored = await chrome.storage.local.get([...groupKeys, "autoSend"]);
+    loadedVersion = versionOf(stored);
+    return { ...decodeGroups(stored), autoSend: stored.autoSend === true };
   }
 
   async function save(groups) {
     // Popup windows share one list. Compare and write under the same extension-origin lock.
     await navigator.locks.request("auto-dm-selector-groups", async () => {
-      const current = await chrome.storage.local.get(keys);
+      const current = await chrome.storage.local.get(groupKeys);
       if (versionOf(current) !== loadedVersion) {
         const error = new Error("다른 창에서 그룹을 변경했어요. 팝업을 다시 열어 주세요.");
         error.name = "GroupConflictError";
